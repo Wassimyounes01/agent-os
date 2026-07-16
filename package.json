@@ -1,0 +1,30 @@
+{
+  "name": "agent-os",
+  "version": "1.0.0",
+  "description": "A tiny, self-hostable operating system for autonomous agents: one kernel that routes each task to the right capability by KIND, runs work in cycles, and records everything — zero dependencies, $0 to run, bring your own models.",
+  "license": "MIT",
+  "type": "commonjs",
+  "scripts": {
+    "test": "node examples/demo.cjs >/dev/null && echo ok",
+    "check": "node --check lib/router.cjs && node --check lib/kernel.cjs && node --check lib/store.cjs && node --check lib/adapters.cjs && node --check lib/budget.cjs && node --check bin/agent-os.cjs && node --check examples/demo.cjs && echo ok"
+  },
+  "keywords": [
+    "autonomous-agents",
+    "agent-framework",
+    "llm-routing",
+    "by-kind",
+    "agent-kernel",
+    "continuity",
+    "byo-models",
+    "zero-dependencies",
+    "self-hosted"
+  ],
+  "engines": {
+    "node": ">=18"
+  },
+  "dependencies": {},
+  "devDependencies": {},
+  "bin": {
+    "agent-os": "bin/agent-os.cjs"
+  }
+}

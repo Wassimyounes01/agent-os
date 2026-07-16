@@ -1,0 +1,131 @@
+<!-- Agent OS — white-label. No personal or company identifiers in this file by design. -->
+
+<p align="center">
+  <img src="assets/hero.svg" alt="Agent OS" width="100%">
+</p>
+
+<h1 align="center">🧩 Agent OS</h1>
+
+<p align="center">
+  <b>A tiny, self-hostable operating system for autonomous agents: one kernel that routes each task to the right capability by KIND, runs work in cycles, and records everything — zero dependencies, $0 to run, bring your own models.</b><br>
+  <sub>Most agent stacks hardcode a model name into every call site. Agent OS does the opposite. A capability is a seat — a logical slot like fast, reader, coder, or judge — and each seat self-reports the task KINDS it can serve. The router builds a by_kind index at runtime and resolves kind → capable seat on every task, so swapping providers, adding a local model, or wiring an MCP tool never touches your call sites. Around that router sits a kernel that runs a goal in cycles (classify → route → act → record → decide), a store that unifies memory, a durable ledger, and a live-state continuity snapshot in one JSONL-backed layer, and per-kind token budgets so a classification never burns a code-file allowance. It ships with a $0 deterministic echo adapter, so `node examples/demo.cjs` runs a full agent loop with no API key, no network, and no cost — then you drop in your own models behind the same seats. Zero dependencies. Nothing throws into your loop.</sub>
+</p>
+
+<p align="center">
+<img src="https://img.shields.io/badge/license-MIT-8B7CF6" alt="MIT">
+<img src="https://img.shields.io/badge/node-%3E%3D18-8B7CF6" alt="node >= 18">
+<img src="https://img.shields.io/badge/self--hosted-%240%20to%20run-8B7CF6" alt="$0 to run">
+</p>
+
+<p align="center">
+<code>autonomous-agents</code> · <code>by-kind-routing</code> · <code>agent-kernel</code> · <code>byo-models</code> · <code>continuity</code> · <code>zero-deps</code>
+</p>
+
+---
+
+## Why Agent OS
+
+Every agent framework eventually hits the same wall: the model name is glued to the call site. Change providers and you refactor everything; add a cheaper model for mechanical work and you thread a flag through ten functions; wire a new tool and your prompts break. Agent OS removes the glue. The unit of capability is a seat — a name you bind to whatever you run — and a seat declares the task kinds it can serve. The router keeps a by_kind index and answers one question at run time: do I have a capability for this kind? That single indirection is what lets a kernel stay identical while the models underneath change completely. On top of it, the kernel runs a goal as a short cycle loop and records every step to a durable ledger, the store carries live state across restarts so a fresh process resumes knowing what was mid-flight, and per-kind budgets keep fast work fast without starving reasoning. The whole thing runs for $0 out of the box on a deterministic echo adapter — you see a real agent loop execute before you spend a cent — and then you bring your own models behind the exact same seats.
+
+---
+
+## What it does
+
+| Module | What it does | Signal |
+|---|---|---|
+| **createRouter()** | Builds a by_kind index over seats and resolves kind → best capable seat at run time; unknown kinds skip-and-warn to a default seat instead of crashing | swap models, never touch call sites |
+| **createKernel()** | Runs a goal in cycles — classify → route → act → record → decide — and returns a full trace, scoreboard, and continuity block | a real agent loop, composable |
+| **createStore()** | One JSONL-backed layer for memory, a durable ledger, and a bounded live-state snapshot that survives process restarts | resume knowing what was mid-flight |
+| **echoAdapter() / bringYourOwn()** | A $0 deterministic provider so the demo runs with no key; bringYourOwn(fn, kinds) wraps any real model into a seat | $0 to try, yours to extend |
+
+---
+
+## Architecture
+
+```mermaid
+flowchart TD
+    G["goal"] --> K["kernel.run()"]
+    K --> C["classify → kind"]
+    C --> R["router.route(kind)\nby_kind index → capable seat"]
+    R --> S["seat.act(req)\nyour model, or the $0 echo adapter"]
+    S --> M["store.remember + ledgerAppend"]
+    M --> D{"resolved or maxCycles?"}
+    D -- no --> C
+    D -- yes --> O["trace + scoreboard + continuity snapshot"]
+    classDef acc fill:#2e2952,stroke:#8B7CF6,color:#fff;
+    class R acc;
+    class M acc;
+```
+
+---
+
+## Quickstart
+
+```bash
+# 1. run a full agent loop with NO api key, NO network, $0 (deterministic echo adapter)
+node examples/demo.cjs
+
+# 2. scaffold a config in your own project
+node bin/agent-os.cjs init
+
+# 3. run the kernel on your own goal
+node bin/agent-os.cjs run "Summarize the repository and propose the next improvement."
+
+# 4. read the scoreboard — cycles, kinds, success rate
+node bin/agent-os.cjs ledger
+```
+
+> Everything runs on the $0 echo adapter until you bring your own models. To wire a real model, register a seat: `router.register(bringYourOwn(async ({prompt}) => callYourModel(prompt), ['code','summarize'], 'coder'))`. Seats are names you choose; the router resolves task kinds to them. State lives under `./.agent-os` (memory.jsonl + ledger.jsonl). Nothing in the kernel ever throws into your loop.
+
+---
+
+## See it run
+
+<p align="center">
+  <img src="assets/product.svg" alt="Agent OS — product shot" width="100%">
+</p>
+
+---
+
+## Repository layout
+
+```
+agent-os/
+├── bin/
+│   └── agent-os.cjs        ← CLI: init · run "<goal>" · ledger
+├── lib/
+│   ├── router.cjs          ← by_kind adaptive seat layer (the crown capability)
+│   ├── kernel.cjs          ← the cycle engine: classify → route → act → record → decide
+│   ├── store.cjs           ← JSONL memory + durable ledger + live-state continuity, one layer
+│   ├── adapters.cjs        ← $0 echo adapter + bringYourOwn() for real models
+│   └── budget.cjs          ← per-kind token/effort budgets, floored
+├── examples/
+│   └── demo.cjs            ← runs a full agent loop deterministically, $0, exits 0
+└── .agent-os/             ← memory.jsonl + ledger.jsonl (gitignored, auto-created)
+```
+
+---
+
+## Concepts
+
+| Concept | Meaning |
+|---|---|
+| **Seat** | A logical capability slot — fast, reader, coder, judge — that you bind to any model. The router resolves task kinds to seats, so providers change and call sites do not. |
+| **by_kind index** | The runtime map of task kind → capable seats. The kernel asks "do I have a capability for this kind?" instead of naming a model. |
+| **Cycle** | One kernel step: classify → route → act → record → decide. A goal runs as a bounded loop of cycles that stops when the work resolves. |
+| **Continuity snapshot** | A bounded live-state block on disk (cycle count, last goal, open work) so a fresh process resumes instead of starting blind. |
+| **Echo adapter** | A $0, keyless, deterministic provider. Runs the whole loop with no API key, so you watch an agent execute before spending a cent. |
+
+---
+
+## Design principles
+
+1. **Route by capability, not by model name.** A seat is a logical slot you bind to any model; the router resolves task kinds to seats, so providers change and call sites don't.
+2. **A goal is a bounded loop.** The kernel runs cycles until the work resolves — event-driven, never spinning, always returning a diffable trace.
+3. **Continuity is a runtime property.** Live state lives on disk; a fresh process resumes knowing what was mid-flight instead of starting blind.
+4. **$0 to try, yours to extend.** A deterministic echo adapter runs the whole loop with no key; real models drop in behind the same seats.
+5. **Nothing throws into your loop.** Every layer is fail-open with bounded reads and atomic writes.
+
+---
+
+<p align="center"><sub>Agent OS · route · cycle · record · resume · MIT</sub></p>

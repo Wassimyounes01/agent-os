@@ -1,0 +1,127 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Agent OS — A tiny, self-hostable operating system for autonomous agents: one kernel that routes each task to the right capability by KIND, runs work in cycles, and records everything — zero dependencies, $0 to run, bring your own models.</title>
+<style>
+  :root{
+    --ink:#0A0D12; --panel:#11151d; --panel-2:#151b25; --line:#1e2733;
+    --text:#E6EDF3; --muted:#8B98A5; --faint:#5a6675;
+    --signal:#8B7CF6; --signal-dim:#5b4fb0; --coral:#FF6B5D; --amber:#F5B454;
+    --grid:#8B7CF612;
+    --mono:ui-monospace,"SF Mono","JetBrains Mono",Menlo,Consolas,monospace;
+    --sans:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Helvetica,Arial,sans-serif;
+    --maxw:1080px;
+  }
+  @media (prefers-color-scheme: light){
+    :root{ --ink:#EEF3F1; --panel:#fff; --panel-2:#f4f8f6; --line:#dbe4df; --text:#0F1720; --muted:#4d5b57; --faint:#8695a0; --grid:#8B7CF61c; }
+  }
+  :root[data-theme="dark"]{ --ink:#0A0D12; --panel:#11151d; --panel-2:#151b25; --line:#1e2733; --text:#E6EDF3; --muted:#8B98A5; --faint:#5a6675; --grid:#8B7CF612; }
+  :root[data-theme="light"]{ --ink:#EEF3F1; --panel:#fff; --panel-2:#f4f8f6; --line:#dbe4df; --text:#0F1720; --muted:#4d5b57; --faint:#8695a0; --grid:#8B7CF61c; }
+  *{box-sizing:border-box}
+  body{margin:0;background:var(--ink);color:var(--text);font-family:var(--sans);line-height:1.6;-webkit-font-smoothing:antialiased;
+    background-image:linear-gradient(var(--grid) 1px,transparent 1px),linear-gradient(90deg,var(--grid) 1px,transparent 1px);background-size:44px 44px;}
+  .wrap{max-width:var(--maxw);margin:0 auto;padding:0 24px}
+  a{color:var(--signal);text-decoration:none}
+  h1,h2,h3{text-wrap:balance;line-height:1.12;margin:0}
+  .eyebrow{font-family:var(--mono);font-size:12px;letter-spacing:.22em;text-transform:uppercase;color:var(--signal);font-weight:600}
+  code,pre{font-family:var(--mono)}
+  header.bar{position:sticky;top:0;z-index:20;backdrop-filter:blur(10px);background:color-mix(in srgb,var(--ink) 82%,transparent);border-bottom:1px solid var(--line)}
+  .bar .wrap{display:flex;align-items:center;justify-content:space-between;height:60px}
+  .mark{font-family:var(--mono);font-weight:700;letter-spacing:.14em;display:flex;align-items:center;gap:10px}
+  .dot{width:9px;height:9px;border-radius:50%;background:var(--signal);animation:beat 2.4s ease-out infinite}
+  @keyframes beat{0%{box-shadow:0 0 0 0 color-mix(in srgb,var(--signal) 55%,transparent)}70%{box-shadow:0 0 0 10px transparent}100%{box-shadow:0 0 0 0 transparent}}
+  #themeToggle{font-family:var(--mono);font-size:12px;color:var(--muted);background:transparent;border:1px solid var(--line);border-radius:6px;padding:6px 10px;cursor:pointer}
+  #themeToggle:hover{color:var(--text);border-color:var(--signal-dim)}
+  .hero{position:relative;padding:76px 0 34px;overflow:hidden}
+  .hero h1{font-family:var(--mono);font-size:clamp(40px,8vw,82px);font-weight:700;letter-spacing:-.01em}
+  .hero h1 .under{color:var(--signal)}
+  .lede{max-width:60ch;margin-top:22px;font-size:clamp(17px,2.4vw,21px)}
+  .sub{max-width:62ch;margin-top:14px;color:var(--muted)}
+  .cta{display:flex;gap:14px;margin-top:30px;flex-wrap:wrap}
+  .btn{font-family:var(--mono);font-size:14px;padding:12px 20px;border-radius:8px;border:1px solid var(--signal-dim);cursor:pointer;display:inline-flex;gap:9px;align-items:center;color:var(--text)}
+  .btn.primary{background:var(--signal);color:#04130c;border-color:var(--signal);font-weight:600}
+  .btn:hover{transform:translateY(-1px)}
+  .tags{margin-top:56px;display:flex;gap:8px;flex-wrap:wrap}
+  .tag{font-family:var(--mono);font-size:12px;color:var(--muted);border:1px solid var(--line);border-radius:100px;padding:5px 12px;background:var(--panel)}
+  .tag::before{content:"› ";color:var(--signal)}
+  section{padding:60px 0;border-top:1px solid var(--line)}
+  .shead{display:flex;flex-direction:column;gap:12px;margin-bottom:34px;max-width:64ch}
+  .shead h2{font-size:clamp(24px,4vw,34px);font-weight:700;letter-spacing:-.01em}
+  .shead p{color:var(--muted);margin:0}
+  .cards{display:grid;grid-template-columns:repeat(3,1fr);gap:16px}
+  .card{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:22px;transition:border-color .2s,transform .2s}
+  .card:hover{border-color:var(--signal-dim);transform:translateY(-3px)}
+  .card h3{font-family:var(--mono);font-size:17px;margin:0 0 8px;color:var(--text)}
+  .card p{color:var(--muted);font-size:14px;margin:0}
+  .card .n{font-family:var(--mono);font-size:12px;color:var(--signal);letter-spacing:.14em}
+  pre.code{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:22px 24px;overflow-x:auto;font-size:13.5px;line-height:1.9}
+  pre.code .c{color:var(--faint)} pre.code .k{color:var(--signal)}
+  footer{padding:40px 0 66px;border-top:1px solid var(--line);color:var(--faint);font-family:var(--mono);font-size:12.5px;display:flex;justify-content:space-between;flex-wrap:wrap;gap:12px}
+  @media (max-width:820px){.cards{grid-template-columns:1fr}}
+  @media (prefers-reduced-motion:reduce){.dot{animation:none}}
+</style>
+</head>
+<body>
+<header class="bar"><div class="wrap">
+  <div class="mark"><span class="dot"></span>Agent OS</div>
+  <button id="themeToggle" aria-label="Toggle color theme">◐ theme</button>
+</div></header>
+
+<div class="hero"><div class="wrap">
+  <div class="eyebrow">A COMPOSABLE KERNEL FOR AUTONOMOUS AGENTS</div>
+  <h1>Route by capability,<br><span class="under">not by model name.</span></h1>
+  <p class="lede">A tiny, self-hostable operating system for autonomous agents: one kernel that routes each task to the right capability by KIND, runs work in cycles, and records everything — zero dependencies, $0 to run, bring your own models.</p>
+  <p class="sub">Most agent stacks hardcode a model name into every call site. Agent OS does the opposite. A capability is a seat — a logical slot like fast, reader, coder, or judge — and each seat self-reports the task KINDS it can serve. The router builds a by_kind index at runtime and resolves kind → capable seat on every task, so swapping providers, adding a local model, or wiring an MCP tool never touches your call sites. Around that router sits a kernel that runs a goal in cycles (classify → route → act → record → decide), a store that unifies memory, a durable ledger, and a live-state continuity snapshot in one JSONL-backed layer, and per-kind token budgets so a classification never burns a code-file allowance. It ships with a $0 deterministic echo adapter, so `node examples/demo.cjs` runs a full agent loop with no API key, no network, and no cost — then you drop in your own models behind the same seats. Zero dependencies. Nothing throws into your loop.</p>
+  <div class="cta">
+    <a class="btn primary" href="#start">▸ Quickstart</a>
+    <a class="btn" href="#">View on GitHub</a>
+  </div>
+  <div class="tags"><span class="tag">autonomous-agents</span>
+    <span class="tag">by-kind-routing</span>
+    <span class="tag">agent-kernel</span>
+    <span class="tag">byo-models</span>
+    <span class="tag">continuity</span>
+    <span class="tag">zero-deps</span></div>
+</div></div>
+
+<section><div class="wrap">
+  <div class="shead"><div class="eyebrow">what it does</div><h2>One kernel. Any models.</h2></div>
+  <div class="cards"><div class="card"><div class="n">01 / ROUTE</div><h3>Capability, not model name</h3><p>A seat is a logical slot — fast, reader, coder, judge — that you bind to whatever you run. Each seat declares the KINDS it serves; the router builds a by_kind index and resolves every task to the best capable seat. Add a model, remove one, or wire a tool, and not a single call site changes.</p></div>
+    <div class="card"><div class="n">02 / CYCLE</div><h3>A goal is a short loop</h3><p>The kernel classifies the goal, routes it, acts through the chosen seat, records the step to memory and a durable ledger, then decides whether to continue. Event-driven and bounded — it stops when the work resolves, never spins. Every run returns a diffable trace and a scoreboard.</p></div>
+    <div class="card"><div class="n">03 / RESUME</div><h3>State that outlives the process</h3><p>The store keeps a bounded live-state snapshot — cycle count, last goal, open work — on disk. A fresh process reads it and resumes knowing what was mid-flight, instead of starting blind. Continuity is a property of the runtime, not something you bolt on.</p></div></div>
+</div></section>
+
+<section id="start"><div class="wrap">
+  <div class="shead"><div class="eyebrow">quickstart</div><h2>Up and running in a clone.</h2>
+  <p>Every value comes from <code>.env</code>. Nothing here is tied to any account — bring your own.</p></div>
+  <pre class="code"><span class="c"># 1. run a full agent loop with NO api key, NO network, $0 (deterministic echo adapter)</span>
+node examples/demo.cjs
+
+<span class="c"># 2. scaffold a config in your own project</span>
+node bin/agent-os.cjs init
+
+<span class="c"># 3. run the kernel on your own goal</span>
+node bin/agent-os.cjs run "Summarize the repository and propose the next improvement."
+
+<span class="c"># 4. read the scoreboard — cycles, kinds, success rate</span>
+node bin/agent-os.cjs ledger</pre>
+</div></div></section>
+
+<footer><div class="wrap" style="display:flex;justify-content:space-between;width:100%;flex-wrap:wrap;gap:12px">
+  <span>Agent OS · route · cycle · record · resume</span><span>MIT · bring your own keys · $0 to run</span>
+</div></footer>
+
+<script>
+(function(){
+  var btn=document.getElementById('themeToggle');
+  btn.addEventListener('click',function(){
+    var cur=document.documentElement.getAttribute('data-theme');
+    var next=cur?(cur==='dark'?'light':'dark'):(window.matchMedia('(prefers-color-scheme: dark)').matches?'light':'dark');
+    document.documentElement.setAttribute('data-theme',next);
+  });
+})();
+</script>
+</body>
+</html>
