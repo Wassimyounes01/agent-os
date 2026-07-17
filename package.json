@@ -6,7 +6,7 @@
   "type": "commonjs",
   "scripts": {
     "test": "node examples/demo.cjs >/dev/null && echo ok",
-    "check": "node --check lib/router.cjs && node --check lib/kernel.cjs && node --check lib/store.cjs && node --check lib/adapters.cjs && node --check lib/budget.cjs && node --check bin/agent-os.cjs && node --check examples/demo.cjs && echo ok"
+    "check": "node --check lib/router.cjs && node --check lib/kernel.cjs && node --check lib/store.cjs && node --check lib/adapters.cjs && node --check lib/budget.cjs && node --check lib/catalog.cjs && node --check bin/agent-os.cjs && node --check examples/demo.cjs && echo ok"
   },
   "keywords": [
     "autonomous-agents",

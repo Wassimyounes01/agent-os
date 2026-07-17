@@ -37,6 +37,7 @@ Every agent framework eventually hits the same wall: the model name is glued to 
 | **createKernel()** | Runs a goal in cycles — classify → route → act → record → decide — and returns a full trace, scoreboard, and continuity block | a real agent loop, composable |
 | **createStore()** | One JSONL-backed layer for memory, a durable ledger, and a bounded live-state snapshot that survives process restarts | resume knowing what was mid-flight |
 | **echoAdapter() / bringYourOwn()** | A $0 deterministic provider so the demo runs with no key; bringYourOwn(fn, kinds) wraps any real model into a seat | $0 to try, yours to extend |
+| **createCatalog()** | A deduplicated registry of the capabilities the ecosystem ships — engines (runnable modules) and packs (templates, prompts, playbooks, checklists, tools) — each tagged by `kind` so it lines up with the router | one map of what the system can do |
 
 ---
 
@@ -73,6 +74,10 @@ node bin/agent-os.cjs run "Summarize the repository and propose the next improve
 
 # 4. read the scoreboard — cycles, kinds, success rate
 node bin/agent-os.cjs ledger
+
+# 5. browse the capability registry (optionally filter by kind)
+node bin/agent-os.cjs packs
+node bin/agent-os.cjs packs template
 ```
 
 > Everything runs on the $0 echo adapter until you bring your own models. To wire a real model, register a seat: `router.register(bringYourOwn(async ({prompt}) => callYourModel(prompt), ['code','summarize'], 'coder'))`. Seats are names you choose; the router resolves task kinds to them. State lives under `./.agent-os` (memory.jsonl + ledger.jsonl). Nothing in the kernel ever throws into your loop.
@@ -87,18 +92,39 @@ node bin/agent-os.cjs ledger
 
 ---
 
+## Capability registry
+
+The kernel routes by `kind`; the registry (`lib/catalog.cjs`) is the map of what capabilities exist to route *to*. Each entry is either an **engine** (a runnable module — a fusion engine, a memory, a router, a code-review pass) or a **pack** (a content/tooling capability — templates, prompt packs, playbooks, checklists, small tools), and every entry carries a `kind` so it lines up with a router seat. It is deduplicated: each capability appears exactly once.
+
+```js
+const { createCatalog } = require('./lib/catalog.cjs');
+const cat = createCatalog();
+
+cat.count();               // total capabilities
+cat.engines();             // runnable modules
+cat.packs();               // content + tooling capabilities
+cat.kinds();               // every kind present, for wiring seats
+cat.byKind('template');    // capabilities that serve one kind
+cat.find('fusion');        // one entry by id
+```
+
+Extend it in-process — `createCatalog(extraEntries)` merges your own capabilities in — or edit the frozen `PACKS` list. The registry is pure data plus small pure query helpers, so it stays trivial to reason about and free to run.
+
+---
+
 ## Repository layout
 
 ```
 agent-os/
 ├── bin/
-│   └── agent-os.cjs        ← CLI: init · run "<goal>" · ledger
+│   └── agent-os.cjs        ← CLI: init · run "<goal>" · ledger · packs
 ├── lib/
 │   ├── router.cjs          ← by_kind adaptive seat layer (the crown capability)
 │   ├── kernel.cjs          ← the cycle engine: classify → route → act → record → decide
 │   ├── store.cjs           ← JSONL memory + durable ledger + live-state continuity, one layer
 │   ├── adapters.cjs        ← $0 echo adapter + bringYourOwn() for real models
-│   └── budget.cjs          ← per-kind token/effort budgets, floored
+│   ├── budget.cjs          ← per-kind token/effort budgets, floored
+│   └── catalog.cjs         ← deduplicated capability registry (engines + packs), by kind
 ├── examples/
 │   └── demo.cjs            ← runs a full agent loop deterministically, $0, exits 0
 └── .agent-os/             ← memory.jsonl + ledger.jsonl (gitignored, auto-created)

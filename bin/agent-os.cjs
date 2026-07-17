@@ -16,6 +16,7 @@ const { echoAdapter } = require('../lib/adapters.cjs');
 const { createBudget } = require('../lib/budget.cjs');
 const { createStore } = require('../lib/store.cjs');
 const { createKernel } = require('../lib/kernel.cjs');
+const { createCatalog } = require('../lib/catalog.cjs');
 
 const HOME = process.env.AGENT_OS_HOME || path.join(process.cwd(), '.agent-os');
 
@@ -38,6 +39,7 @@ function usage() {
     '  agent-os init            scaffold config (agent-os.config.json + .env.example)',
     '  agent-os run "<goal>"    run the kernel on a goal ($0 echo adapter, no key)',
     '  agent-os ledger          print the scoreboard from ./.agent-os',
+    '  agent-os packs [kind]    list capabilities in the registry (optionally by kind)',
     '',
   ].join('\n') + '\n');
 }
@@ -82,12 +84,29 @@ function ledger() {
   process.stdout.write(`  byOutcome: ${JSON.stringify(s.byOutcome)}\n`);
 }
 
+function packs(kindFilter) {
+  const cat = createCatalog();
+  const list = kindFilter ? cat.byKind(kindFilter) : cat.all();
+  if (!list.length) {
+    process.stdout.write(`no capabilities of kind "${kindFilter}". known kinds: ${cat.kinds().join(', ')}\n`);
+    return;
+  }
+  const header = kindFilter ? `capabilities · kind=${kindFilter}` : `capabilities · ${cat.engines().length} engines + ${cat.packs().length} packs`;
+  process.stdout.write(`\n${header}\n\n`);
+  for (const p of list) {
+    process.stdout.write(`  [${p.type === 'engine' ? 'engine' : ' pack '}] ${String(p.kind).padEnd(13)} ${p.name}\n            ${p.summary}\n`);
+  }
+  if (!kindFilter) process.stdout.write(`\nkinds: ${cat.kinds().join(', ')}\n`);
+  process.stdout.write('\n');
+}
+
 async function main() {
   const [cmd, ...rest] = process.argv.slice(2);
   if (!cmd || cmd === '--help' || cmd === '-h') return usage();
   if (cmd === 'init') return init();
   if (cmd === 'run') return run(rest.join(' ').trim());
   if (cmd === 'ledger') return ledger();
+  if (cmd === 'packs') return packs(rest.join(' ').trim() || null);
   process.stderr.write(`unknown command: ${cmd}\n`);
   usage();
   process.exit(2);
