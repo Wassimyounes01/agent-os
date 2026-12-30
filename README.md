@@ -6,10 +6,29 @@
 
 <h1 align="center">🧩 Agent OS</h1>
 
+Give your app one place to choose which model or tool handles each kind of work. Switching the model that reviews code can then leave the rest of your app alone.
+
+## Should a label and a code fix get the same response budget?
+
+Suppose a support app labels a ticket and later generates a code fix. With the default budgets, `classify` gets a 300-token cap and `code` gets 8,000. The app can send each job to a different registered tool and record which one handled it.
+
+- **Switch providers** — Register a new summarizer for the same task type. Keep the existing request format wherever your team asks for summaries.
+- **Investigate a stalled job** — Check the saved cycle history and latest snapshot to see which step ran before the interruption.
+
+> [!TIP]
+> Run `node examples/demo.cjs` from the project folder. Follow the `echo` tool through the printed cycles, then find the scoreboard and saved state summary.
+
+The included demo repeats input locally. To produce an actual answer or edit, supply a tool that can do the work and a check that can judge the result.
+
+<details>
+<summary><strong>Technical overview</strong></summary>
+
 <p align="center">
   <b>A tiny, self-hostable operating system for autonomous agents: one kernel that routes each task to the right capability by KIND, runs work in cycles, and records everything — zero dependencies, $0 to run, bring your own models.</b><br>
   <sub>Most agent stacks hardcode a model name into every call site. Agent OS does the opposite. A capability is a seat — a logical slot like fast, reader, coder, or judge — and each seat self-reports the task KINDS it can serve. The router builds a by_kind index at runtime and resolves kind → capable seat on every task, so swapping providers, adding a local model, or wiring an MCP tool never touches your call sites. Around that router sits a kernel that runs a goal in cycles (classify → route → act → record → decide), a store that unifies memory, a durable ledger, and a live-state continuity snapshot in one JSONL-backed layer, and per-kind token budgets so a classification never burns a code-file allowance. It ships with a $0 deterministic echo adapter, so `node examples/demo.cjs` runs a full agent loop with no API key, no network, and no cost — then you drop in your own models behind the same seats. Zero dependencies. Nothing throws into your loop.</sub>
 </p>
+
+</details>
 
 <p align="center">
 <img src="https://img.shields.io/badge/license-MIT-8B7CF6" alt="MIT">
