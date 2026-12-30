@@ -20,6 +20,18 @@ Suppose a support app labels a ticket and later generates a code fix. With the d
 
 The included demo repeats input locally. To produce an actual answer or edit, supply a tool that can do the work and a check that can judge the result.
 
+## Route order totals to a calculator and explanations to a writer
+
+A general chat can write a helpful receipt and still slip on arithmetic. Hardcoding a calculator into every receipt screen makes changing the tool later a separate project.
+
+**Worked example** — Register a calculator for `total` at priority 10 and a general writer for all jobs at priority 0. Ask the router for `total`, then `explain`. Check that it picks the calculator first and the writer second. In your app, send three items at eight dollars to the calculator and pass its $24 result to the writer.
+
+**What you gain** — A routing test can catch a wrong assignment before any model call. Swap one registered tool and rerun the same two requests.
+
+**When to keep it simple** — Use a direct function call if all you need is addition. You supply the calculator and writer.
+
+[Compare related tools](../../../genesis-suite/blob/codex/initial-release/TOOLS.md) · [Test against your current workflow](../../../genesis-suite/blob/codex/initial-release/WORKFLOWS.md)
+
 <details>
 <summary><strong>Technical overview</strong></summary>
 
